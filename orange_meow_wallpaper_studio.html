@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orange Meow - Tạo Hình Nền Lịch Màn Hình Khóa</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- html2canvas để xuất ảnh PNG chất lượng cao -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Google Fonts đa dạng phong cách -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Be Vietnam Pro', 'sans-serif'],
+                        vietnam: ['Be Vietnam Pro', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tùy chỉnh thanh cuộn mảnh mai */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        
+        /* Hiệu ứng kính mờ chuẩn iOS */
+        .ios-widget {
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Đảm bảo tỷ lệ 9:19.5 chuẩn màn hình điện thoại hiện đại (iPhone Pro Max / Android tràn viền) */
+        .phone-aspect {
+            aspect-ratio: 9 / 19.5;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col lg:flex-row overflow-x-hidden selection:bg-orange-500 selection:text-white">
+
+    <!-- THÔNG BÁO TOAST (Thay thế alert()) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-zinc-800/95 backdrop-blur-md border border-zinc-700 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-medium">
+            <span id="toast-icon" class="text-orange-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </span>
+            <span id="toast-msg">Đã lưu hình nền thành công!</span>
+        </div>
+    </div>
+
+    <!-- CỘT TRÁI: BẢNG ĐIỀU KHIỂN & TÙY CHỈNH -->
+    <aside class="w-full lg:w-[440px] xl:w-[480px] bg-zinc-900/80 border-b lg:border-b-0 lg:border-r border-zinc-800/80 flex flex-col lg:h-screen lg:overflow-y-auto shrink-0">
+        <!-- Header -->
+        <div class="p-5 border-b border-zinc-800/80 flex items-center justify-between sticky top-0 bg-zinc-900/95 backdrop-blur-md z-20">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/25">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base tracking-tight text-white">Orange Meow</h1>
+                    <p class="text-xs text-zinc-400">Thiết kế hình nền lịch 9:19.5</p>
+                </div>
+            </div>
+            <button id="btn-download-top" onclick="exportWallpaper()" class="bg-orange-500 text-white hover:bg-orange-400 active:scale-95 transition-all px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg shadow-orange-500/20">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Tải ảnh PNG
+            </button>
+        </div>
+
+        <!-- Tabs Điều Hướng Nhanh -->
+        <div class="px-5 pt-4">
+            <div class="grid grid-cols-4 gap-1 bg-zinc-950 p-1 rounded-xl border border-zinc-800/80 text-xs font-medium">
+                <button onclick="switchTab('theme')" id="tab-theme" class="tab-btn py-2 rounded-lg bg-zinc-800 text-white shadow transition-all">Giao diện</button>
+                <button onclick="switchTab('calendar')" id="tab-calendar" class="tab-btn py-2 rounded-lg text-zinc-400 hover:text-zinc-200 transition-all">Lịch tháng</button>
+                <button onclick="switchTab('todos')" id="tab-todos" class="tab-btn py-2 rounded-lg text-zinc-400 hover:text-zinc-200 transition-all">Việc làm</button>
+                <button onclick="switchTab('habits')" id="tab-habits" class="tab-btn py-2 rounded-lg text-zinc-400 hover:text-zinc-200 transition-all">Thói quen</button>
+            </div>
+        </div>
+
+        <!-- Nội dung các Tab -->
+        <div class="p-5 space-y-6 flex-1">
+            
+            <!-- TAB 1: GIAO DIỆN & MÀU SẮC -->
+            <div id="panel-theme" class="tab-panel space-y-5">
+                <!-- Chọn Nền -->
+                <div class="bg-zinc-950/60 p-4 rounded-2xl border border-zinc-800/60 space-y-3">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400 block">1. Hình nền & Độ tối</label>
+                    
+                    <!-- Preset Màu Nền -->
+                    <div class="grid grid-cols-5 gap-2">
+                        <button onclick="setPresetBg('oled')" class="h-10 rounded-xl bg-black border border-zinc-700 hover:scale-105 transition-transform relative group" title="Đen OLED">
+                            <span class="text-[10px] text-zinc-400">OLED</span>
+                        </button>
+                        <button onclick="setPresetBg('charcoal')" class="h-10 rounded-xl bg-zinc-900 border border-zinc-700 hover:scale-105 transition-transform" title="Xám Than">
+                            <span class="text-[10px] text-zinc-300">Than</span>
+                        </button>
+                        <button onclick="setPresetBg('midnight')" class="h-10 rounded-xl bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950 border border-indigo-800/50 hover:scale-105 transition-transform" title="Đêm Xanh">
+                            <span class="text-[10px] text-indigo-200">Đêm</span>
+                        </button>
+                        <button onclick="setPresetBg('forest')" class="h-10 rounded-xl bg-gradient-to-b from-zinc-900 via-emerald-950 to-black border border-emerald-800/50 hover:scale-105 transition-transform" title="Rừng Sâu">
+                            <span class="text-[10px] text-emerald-200">Rừng</span>
+                        </button>
+                        <button onclick="setPresetBg('warm')" class="h-10 rounded-xl bg-gradient-to-b from-stone-900 via-amber-950/40 to-stone-950 border border-amber-800/40 hover:scale-105 transition-transform" title="Ấm Áp">
+                            <span class="text-[10px] text-amber-200">Ấm</span>
+                        </button>
+                    </div>
+
+                    <!-- Upload Ảnh Nền -->
+                    <div class="pt-1 flex items-center gap-2">
+                        <label class="flex-1 cursor-pointer bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/80 rounded-xl py-2.5 px-3 text-xs font-medium text-center transition-colors flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            <span>Tải ảnh nền từ máy</span>
+                            <input type="file" id="bg-upload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                        </label>
+                        <button id="btn-clear-bg" onclick="clearCustomBg()" class="hidden bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded-xl p-2.5 text-xs transition-colors" title="Xóa ảnh nền">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Thanh trượt làm tối / mờ ảnh nền -->
+                    <div id="bg-controls" class="hidden space-y-2 pt-2 border-t border-zinc-800/80">
+                        <div class="flex justify-between text-xs text-zinc-400">
+                            <span>Lớp phủ tối (Dimmer)</span>
+                            <span id="dim-val">45%</span>
+                        </div>
+                        <input type="range" id="bg-dimmer" min="0" max="85" value="45" oninput="updateBgOverlay(this.value)" class="w-full accent-orange-500 h-1.5 bg-zinc-800 rounded-lg cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Màu Nhấn & Độ Trong Suốt Khối -->
+                <div class="bg-zinc-950/60 p-4 rounded-2xl border border-zinc-800/60 space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400 block mb-2.5">2. Màu nhấn chủ đạo (Accent)</label>
+                        <div class="flex flex-wrap gap-2.5 items-center">
+                            <button onclick="setAccent('#f97316')" class="w-7 h-7 rounded-full bg-orange-500 ring-2 ring-offset-2 ring-offset-zinc-950 ring-white focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#fb923c')" class="w-7 h-7 rounded-full bg-orange-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#fbbf24')" class="w-7 h-7 rounded-full bg-amber-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#38bdf8')" class="w-7 h-7 rounded-full bg-sky-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#34d399')" class="w-7 h-7 rounded-full bg-emerald-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#fb7185')" class="w-7 h-7 rounded-full bg-rose-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <label class="w-7 h-7 rounded-full bg-gradient-to-tr from-orange-500 via-amber-500 to-rose-500 flex items-center justify-center cursor-pointer border border-white/20" title="Tùy chọn màu">
+                                <input type="color" id="custom-accent" value="#f97316" oninput="setAccent(this.value)" class="opacity-0 w-0 h-0">
+                                <span class="text-[10px] font-bold text-white">+</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs text-zinc-400 mb-1.5">
+                            <span>Độ mờ nền các khối Widget</span>
+                            <span id="glass-val">14%</span>
+                        </div>
+                        <input type="range" id="glass-opacity" min="4" max="40" value="14" oninput="updateGlassOpacity(this.value)" class="w-full accent-orange-500 h-1.5 bg-zinc-800 rounded-lg cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Màu Nhấn & Độ Trong Suốt Khối -->
+                <div class="bg-zinc-950/60 p-4 rounded-2xl border border-zinc-800/60 space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400 block mb-2.5">2. Màu nhấn chủ đạo (Accent)</label>
+                        <div class="flex flex-wrap gap-2.5 items-center">
+                            <button onclick="setAccent('#38bdf8')" class="w-7 h-7 rounded-full bg-sky-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#818cf8')" class="w-7 h-7 rounded-full bg-indigo-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#34d399')" class="w-7 h-7 rounded-full bg-emerald-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#fb7185')" class="w-7 h-7 rounded-full bg-rose-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#fbbf24')" class="w-7 h-7 rounded-full bg-amber-400 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <button onclick="setAccent('#f4f4f5')" class="w-7 h-7 rounded-full bg-zinc-100 ring-2 ring-offset-2 ring-offset-zinc-950 ring-transparent focus:ring-white transition-all"></button>
+                            <label class="w-7 h-7 rounded-full bg-gradient-to-tr from-pink-500 via-purple-500 to-cyan-500 flex items-center justify-center cursor-pointer border border-white/20" title="Tùy chọn màu">
+                                <input type="color" id="custom-accent" value="#38bdf8" oninput="setAccent(this.value)" class="opacity-0 w-0 h-0">
+                                <span class="text-[10px] font-bold text-white">+</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs text-zinc-400 mb-1.5">
+                            <span>Độ mờ nền các khối Widget</span>
+                            <span id="glass-val">14%</span>
+                        </div>
+                        <input type="range" id="glass-opacity" min="4" max="40" value="14" oninput="updateGlassOpacity(this.value)" class="w-full accent-indigo-500 h-1.5 bg-zinc-800 rounded-lg cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Font chữ & Bố cục -->
+                <div class="bg-zinc-950/60 p-4 rounded-2xl border border-zinc-800/60 space-y-3">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400 block">3. Kiểu chữ & Đồng hồ Lockscreen</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setFont('font-sans')" class="font-btn p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-left text-xs font-sans">
+                            <div class="font-semibold text-white">Inter Modern</div>
+                            <div class="text-zinc-400 text-[10px]">Tối giản chuẩn iOS</div>
+                        </button>
+                        <button onclick="setFont('font-vietnam')" class="font-btn p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-left text-xs font-vietnam">
+                            <div class="font-semibold text-white">Be Vietnam</div>
+                            <div class="text-zinc-400 text-[10px]">Thanh lịch, mềm mại</div>
+                        </button>
+                        <button onclick="setFont('font-mono')" class="font-btn p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-left text-xs font-mono">
+                            <div class="font-semibold text-white">JetBrains Mono</div>
+                            <div class="text-zinc-400 text-[10px]">Kỹ thuật, gọn gàng</div>
+                        </button>
+                        <button onclick="setFont('font-serif')" class="font-btn p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-left text-xs font-serif">
+                            <div class="font-semibold text-white">Playfair Serif</div>
+                            <div class="text-zinc-400 text-[10px]">Cổ điển, tạp chí</div>
+                        </button>
+                    </div>
+
+                    <!-- Chừa khoảng trống cho đồng hồ Lockscreen phía trên -->
+                    <div class="pt-2 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-medium text-zinc-200">Khoảng trống đồng hồ iOS</div>
+                            <div class="text-[11px] text-zinc-500">Đẩy các khối xuống dưới đồng hồ khóa</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-clock-space" checked onchange="toggleClockSpace(this.checked)" class="sr-only peer">
+                            <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                        </label>
+                    </div>
+
+                    <div class="pt-1 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-medium text-zinc-200">Hiển thị đồng hồ mẫu</div>
+                            <div class="text-[11px] text-zinc-500">Tắt trước khi tải ảnh làm nền thật</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-mock-clock" onchange="toggleMockClock(this.checked)" class="sr-only peer">
+                            <div class="w-9 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: LỊCH THÁNG (MONTH GRID) -->
+            <div id="panel-calendar" class="tab-panel hidden space-y-4">
+                <div class="bg-zinc-950/60 p-4 rounded-2xl border border-zinc-800/60 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Cài đặt Lịch Tháng</label>
+                        <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                            <input type="checkbox" checked onchange="toggleWidget('widget-calendar', this.checked)" class="rounded accent-orange-500">
+                            Hiển thị khối
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-zinc-400 block mb-1">Tháng</label>
+                            <select id="cal-month" onchange="updateCalendar()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                                <option value="0">Tháng 1</option>
+                                <option value="1">Tháng 2</option>
+                                <option value="2">Tháng 3</option>
+                                <option value="3">Tháng 4</option>
+                                <option value="4">Tháng 5</option>
+                                <option value="5">Tháng 6</option>
+                                <option value="6">Tháng 7</option>
+                                <option value="7">Tháng 8</option>
+                                <option value="8">Tháng 9</option>
+                                <option value="9">Tháng 10</option>
+                                <option value="10">Tháng 11</option>
+                                <option value="11">Tháng 12</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block mb-1">Năm</label>
+                            <input type="number" id="cal-year" value="2026" min="2020" max="2035" onchange="updateCalendar()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-zinc-400 block mb-1">Ngày nổi bật (Hôm nay)</label>
+                            <input type="number" id="cal-today" min="1" max="31" value="28" onchange="updateCalendar()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                        </div>
+                        <div>
+                            <label class="text-xs text-zinc-400 block mb-1">Ngày bắt đầu tuần</label>
+                            <select id="cal-start-day" onchange="updateCalendar()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                                <option value="1">Thứ 2 (T2 - CN)</option>
+                                <option value="0">Chủ Nhật (CN - T7)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-zinc-400 block mb-1">Ghi chú góc lịch (Quote / Mục tiêu tháng)</label>
+                        <input type="text" id="cal-subtitle" value="FOCUS & CONSISTENCY" oninput="renderPreviewTexts()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500" placeholder="VD: Mục tiêu tháng 11...">
+                    </div>
+                    
+                    <p class="text-[11px] text-zinc-500 italic">Mẹo: Bạn có thể nhấn trực tiếp vào các ngày trên lịch ở khung xem trước bên phải để đánh dấu chấm sự kiện quan trọng!</p>
+                </div>
+            </div>
+
+            <!-- TAB 3: VIỆC CẦN LÀM HÔM NAY (TODAY'S SCHEDULE) -->
+            <div id="panel-todos" class="tab-panel hidden space-y-4">
+                <div class="bg-zinc-950/60 p-4 rounded-2xl border border-zinc-800/60 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Danh sách việc cần làm</label>
+                        <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                            <input type="checkbox" checked onchange="toggleWidget('widget-todos', this.checked)" class="rounded accent-orange-500">
+                            Hiển thị khối
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-zinc-400 block mb-1">Tiêu đề khối</label>
+                        <input type="text" id="todo-title" value="Lịch trình hôm nay" oninput="renderPreviewTexts()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                    </div>
+
+                    <!-- Thêm việc mới -->
+                    <div class="flex gap-2">
+                        <input type="text" id="new-todo-time" placeholder="09:00" class="w-20 bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-orange-500 text-center">
+                        <input type="text" id="new-todo-text" placeholder="Nội dung công việc..." onkeypress="if(event.key==='Enter') addTodo()" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                        <button onclick="addTodo()" class="bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 rounded-xl text-xs font-medium transition-colors shrink-0">Thêm</button>
+                    </div>
+
+                    <!-- Danh sách quản lý -->
+                    <div id="todo-editor-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        <!-- Render bởi JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: THEO DÕI THÓI QUEN TUẦN (HABIT TRACKER) -->
+            <div id="panel-habits" class="tab-panel hidden space-y-4">
+                <div class="bg-zinc-950/60 p-4 rounded-2xl border border-zinc-800/60 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Lưới Thói Quen Tuần</label>
+                        <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                            <input type="checkbox" checked onchange="toggleWidget('widget-habits', this.checked)" class="rounded accent-orange-500">
+                            Hiển thị khối
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-zinc-400 block mb-1">Tiêu đề khối</label>
+                        <input type="text" id="habit-title" value="Thói quen tuần này" oninput="renderPreviewTexts()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                    </div>
+
+                    <!-- Thêm thói quen mới -->
+                    <div class="flex gap-2">
+                        <input type="text" id="new-habit-name" placeholder="Tên thói quen (VD: Đọc sách 30p)..." onkeypress="if(event.key==='Enter') addHabit()" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500">
+                        <button onclick="addHabit()" class="bg-orange-500 hover:bg-orange-600 text-white px-3 py-2 rounded-xl text-xs font-medium transition-colors shrink-0">Thêm</button>
+                    </div>
+
+                    <!-- Danh sách thói quen chỉnh sửa -->
+                    <div id="habit-editor-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                        <!-- Render bởi JS -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer Nút Tải Ảnh Lớn -->
+        <div class="p-5 border-t border-zinc-800/80 bg-zinc-900/95 sticky bottom-0 z-20">
+            <button onclick="exportWallpaper()" class="w-full bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:opacity-95 active:scale-[0.99] transition-all text-white font-semibold py-3.5 px-4 rounded-2xl shadow-xl shadow-orange-500/20 flex items-center justify-center gap-2.5 text-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                <span>Tải ảnh PNG (Độ phân giải cao)</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- CỘT PHẢI: KHUNG XEM TRƯỚC MÀN HÌNH ĐIỆN THOẠI (9:19.5) -->
+    <main class="flex-1 bg-zinc-950 flex flex-col items-center justify-center p-4 sm:p-8 lg:h-screen overflow-y-auto relative">
+        
+        <!-- Họa tiết nền mờ trang trí workspace -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+            <div class="absolute top-1/4 left-1/3 w-96 h-96 bg-orange-600/10 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-1/4 right-1/3 w-96 h-96 bg-amber-600/10 rounded-full blur-3xl"></div>
+        </div>
+
+        <div class="mb-3 flex items-center gap-2 text-xs text-zinc-400 z-10">
+            <span class="inline-block w-2 h-2 rounded-full bg-orange-400 animate-pulse"></span>
+            <span>Xem trước trực tiếp • Tỷ lệ chuẩn 9:19.5 (1290 × 2796 px khi xuất)</span>
+        </div>
+
+        <!-- KHUNG VIỀN ĐIỆN THOẠI MÔ PHỎNG -->
+        <div class="relative p-2.5 bg-zinc-900 rounded-[48px] shadow-[0_0_60px_rgba(0,0,0,0.85)] border border-zinc-800 z-10">
+            <!-- Dynamic Island mô phỏng (Không nằm trong vùng xuất ảnh) -->
+            <div class="absolute top-5 left-1/2 -translate-x-1/2 w-24 h-6 bg-black rounded-full z-30 pointer-events-none flex items-center justify-end px-2.5 border border-zinc-900">
+                <div class="w-2.5 h-2.5 rounded-full bg-zinc-900 ring-1 ring-zinc-800"></div>
+            </div>
+
+            <!-- VÙNG CANVAS SẼ ĐƯỢC XUẤT RA FILE PNG -->
+            <div id="wallpaper-canvas" class="phone-aspect w-[330px] sm:w-[360px] rounded-[38px] overflow-hidden relative flex flex-col justify-between p-5 select-none bg-black text-white font-sans transition-colors duration-300">
+                
+                <!-- Lớp Ảnh Nền Tùy Chỉnh (Nếu có) -->
+                <img id="wallpaper-bg-img" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover z-0">
+                <!-- Lớp Phủ Làm Tối Ảnh Nền -->
+                <div id="wallpaper-dim-overlay" class="hidden absolute inset-0 bg-black/45 z-0"></div>
+
+                <!-- PHẦN TRÊN: KHOẢNG TRỐNG CHO ĐỒNG HỒ MÀN HÌNH KHÓA iOS/ANDROID -->
+                <div id="lockscreen-clock-area" class="relative z-10 pt-8 pb-2 flex flex-col items-center justify-center transition-all duration-300 min-h-[125px]">
+                    <div id="mock-clock-content" class="hidden text-center opacity-90">
+                        <div class="text-xs font-medium tracking-wide text-white/80 mb-0.5" id="mock-date-str">Thứ Bảy, 28 Tháng 11</div>
+                        <div class="text-6xl font-bold tracking-tight leading-none text-white" style="font-variant-numeric: tabular-nums;">09:41</div>
+                    </div>
+                </div>
+
+                <!-- PHẦN GIỮA: CÁC KHỐI WIDGET PHONG CÁCH LOCKA -->
+                <div class="relative z-10 flex-1 flex flex-col justify-center gap-3 my-auto">
+                    
+                    <!-- KHỐI 1: LỊCH THÁNG (MONTH GRID) -->
+                    <div id="widget-calendar" class="ios-widget rounded-[22px] p-3.5 border border-white/10 shadow-lg" style="background-color: rgba(255, 255, 255, 0.14);">
+                        <div class="flex items-baseline justify-between mb-2.5 px-1">
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="preview-month-name" class="text-sm font-bold tracking-tight uppercase">THÁNG 11</span>
+                                <span id="preview-year-num" class="text-xs font-medium opacity-60">2026</span>
+                            </div>
+                            <span id="preview-cal-sub" class="text-[9px] font-semibold tracking-widest uppercase opacity-60">FOCUS & CONSISTENCY</span>
+                        </div>
+                        
+                        <!-- Tiêu đề các thứ trong tuần -->
+                        <div id="preview-weekdays" class="grid grid-cols-7 text-center text-[9px] font-semibold opacity-50 mb-1.5">
+                            <!-- Render bởi JS -->
+                        </div>
+                        
+                        <!-- Lưới các ngày trong tháng -->
+                        <div id="preview-days-grid" class="grid grid-cols-7 gap-y-1 text-center text-[11px] font-medium">
+                            <!-- Render bởi JS -->
+                        </div>
+                    </div>
+
+                    <!-- KHỐI 2: VIỆC CẦN LÀM HÔM NAY (TODAY'S SCHEDULE / TO-DO) -->
+                    <div id="widget-todos" class="ios-widget rounded-[22px] p-3.5 border border-white/10 shadow-lg" style="background-color: rgba(255, 255, 255, 0.14);">
+                        <div class="flex items-center justify-between mb-2 px-0.5">
+                            <div class="flex items-center gap-1.5">
+                                <span id="todo-accent-dot" class="w-2 h-2 rounded-full" style="background-color: #f97316;"></span>
+                                <h2 id="preview-todo-title" class="text-xs font-semibold tracking-tight">Lịch trình hôm nay</h2>
+                            </div>
+                            <span id="preview-todo-count" class="text-[10px] font-medium opacity-60">2/4 xong</span>
+                        </div>
+                        
+                        <div id="preview-todo-list" class="space-y-1.5">
+                            <!-- Render bởi JS -->
+                        </div>
+                    </div>
+
+                    <!-- KHỐI 3: THEO DÕI THÓI QUEN TUẦN (HABIT TRACKER) -->
+                    <div id="widget-habits" class="ios-widget rounded-[22px] p-3.5 border border-white/10 shadow-lg" style="background-color: rgba(255, 255, 255, 0.14);">
+                        <div class="flex items-center justify-between mb-2 px-0.5">
+                            <h2 id="preview-habit-title" class="text-xs font-semibold tracking-tight">Thói quen tuần này</h2>
+                            <div class="grid grid-cols-7 gap-1 text-[8px] font-semibold opacity-50 text-center w-[126px]">
+                                <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+                            </div>
+                        </div>
+                        
+                        <div id="preview-habit-list" class="space-y-2">
+                            <!-- Render bởi JS -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- PHẦN DƯỚI: KHOẢNG TRỐNG AN TOÀN CHO ĐÈN PIN / CAMERA LOCKSCREEN -->
+                <div class="relative z-10 h-7 flex items-center justify-between px-4 opacity-40 pointer-events-none">
+                    <div class="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center">
+                        <div class="w-2 h-2 rounded-full bg-white/60"></div>
+                    </div>
+                    <div class="w-20 h-1 rounded-full bg-white/40"></div>
+                    <div class="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center">
+                        <div class="w-2 h-2 rounded-full bg-white/60"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- TRẠNG THÁI ỨNG DỤNG (STATE) ---
+        const state = {
+            month: 10, // Tháng 11 (0-indexed)
+            year: 2026,
+            today: 28,
+            startDay: 1, // 1 = Thứ 2, 0 = Chủ nhật
+            markedDays: [5, 12, 19, 25, 30], // Các ngày có chấm sự kiện
+            accentColor: '#f97316',
+            glassOpacity: 0.14,
+            fontClass: 'font-sans',
+            todos: [
+                { id: 1, time: '08:30', text: 'Họp sync team thiết kế UI', done: true },
+                { id: 2, time: '10:30', text: 'Hoàn thiện prototype Orange Meow', done: true },
+                { id: 3, time: '14:00', text: 'Đọc 20 trang sách Atomic Habits', done: false },
+                { id: 4, time: '17:30', text: 'Chạy bộ 5km quanh công viên', done: false }
+            ],
+            habits: [
+                { id: 1, name: 'Uống 2L nước', days: [true, true, true, true, true, true, false] },
+                { id: 2, name: 'Tập thể dục 30p', days: [true, false, true, true, false, true, false] },
+                { id: 3, name: 'Không dùng ĐT sau 23h', days: [true, true, false, true, true, false, false] }
+            ]
+        };
+
+        // --- KHỞI TẠO ---
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('cal-month').value = state.month;
+            document.getElementById('cal-year').value = state.year;
+            document.getElementById('cal-today').value = state.today;
+            renderAll();
+        });
+
+        function renderAll() {
+            renderCalendar();
+            renderTodos();
+            renderHabits();
+            renderPreviewTexts();
+        }
+
+        // --- ĐIỀU HƯỚNG TAB ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-zinc-800', 'text-white', 'shadow');
+                btn.classList.add('text-zinc-400');
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-zinc-800', 'text-white', 'shadow');
+            activeBtn.classList.remove('text-zinc-400');
+        }
+
+        // --- HIỂN THỊ THÔNG BÁO TOAST ---
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- TÙY CHỈNH GIAO DIỆN & MÀU SẮC ---
+        function setPresetBg(preset) {
+            const canvas = document.getElementById('wallpaper-canvas');
+            clearCustomBg(false);
+            canvas.className = canvas.className.replace(/bg-\S+|from-\S+|via-\S+|to-\S+/g, '').trim();
+            
+            const presets = {
+                oled: 'bg-black',
+                charcoal: 'bg-zinc-900',
+                midnight: 'bg-gradient-to-b from-slate-900 via-indigo-950 to-black',
+                forest: 'bg-gradient-to-b from-zinc-900 via-emerald-950 to-black',
+                warm: 'bg-gradient-to-b from-stone-900 via-amber-950/60 to-black'
+            };
+            canvas.classList.add(...presets[preset].split(' '));
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById('wallpaper-bg-img');
+                img.src = e.target.result;
+                img.classList.remove('hidden');
+                document.getElementById('wallpaper-dim-overlay').classList.remove('hidden');
+                document.getElementById('btn-clear-bg').classList.remove('hidden');
+                document.getElementById('bg-controls').classList.remove('hidden');
+                showToast('Đã tải ảnh nền lên!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearCustomBg(notify = true) {
+            const img = document.getElementById('wallpaper-bg-img');
+            img.src = '';
+            img.classList.add('hidden');
+            document.getElementById('wallpaper-dim-overlay').classList.add('hidden');
+            document.getElementById('btn-clear-bg').classList.add('hidden');
+            document.getElementById('bg-controls').classList.add('hidden');
+            document.getElementById('bg-upload').value = '';
+            if (notify) {
+                setPresetBg('oled');
+                showToast('Đã xóa ảnh nền tùy chỉnh');
+            }
+        }
+
+        function updateBgOverlay(val) {
+            document.getElementById('dim-val').textContent = val + '%';
+            document.getElementById('wallpaper-dim-overlay').style.backgroundColor = `rgba(0, 0, 0, ${val / 100})`;
+        }
+
+        function setAccent(color) {
+            state.accentColor = color;
+            document.getElementById('todo-accent-dot').style.backgroundColor = color;
+            renderCalendar();
+            renderTodos();
+            renderHabits();
+        }
+
+        function updateGlassOpacity(val) {
+            state.glassOpacity = val / 100;
+            document.getElementById('glass-val').textContent = val + '%';
+            document.querySelectorAll('.ios-widget').forEach(w => {
+                w.style.backgroundColor = `rgba(255, 255, 255, ${state.glassOpacity})`;
+            });
+        }
+
+        function setFont(fontClass) {
+            const canvas = document.getElementById('wallpaper-canvas');
+            canvas.classList.remove('font-sans', 'font-vietnam', 'font-mono', 'font-serif');
+            canvas.classList.add(fontClass);
+            state.fontClass = fontClass;
+
+            document.querySelectorAll('.font-btn').forEach(btn => {
+                btn.classList.remove('bg-zinc-800', 'border-zinc-700');
+                btn.classList.add('bg-zinc-900', 'border-zinc-800');
+            });
+            event.currentTarget.classList.remove('bg-zinc-900', 'border-zinc-800');
+            event.currentTarget.classList.add('bg-zinc-800', 'border-zinc-700');
+        }
+
+        function toggleClockSpace(enabled) {
+            const area = document.getElementById('lockscreen-clock-area');
+            if (enabled) {
+                area.classList.remove('min-h-[24px]', 'pt-4');
+                area.classList.add('min-h-[125px]', 'pt-8');
+            } else {
+                area.classList.remove('min-h-[125px]', 'pt-8');
+                area.classList.add('min-h-[24px]', 'pt-4');
+            }
+        }
+
+        function toggleMockClock(show) {
+            const clock = document.getElementById('mock-clock-content');
+            if (show) clock.classList.remove('hidden');
+            else clock.classList.add('hidden');
+        }
+
+        function toggleWidget(widgetId, show) {
+            const el = document.getElementById(widgetId);
+            if (show) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        }
+
+        function renderPreviewTexts() {
+            document.getElementById('preview-cal-sub').textContent = document.getElementById('cal-subtitle').value;
+            document.getElementById('preview-todo-title').textContent = document.getElementById('todo-title').value;
+            document.getElementById('preview-habit-title').textContent = document.getElementById('habit-title').value;
+        }
+
+        // --- LOGIC LỊCH THÁNG (MONTH GRID) ---
+        function updateCalendar() {
+            state.month = parseInt(document.getElementById('cal-month').value);
+            state.year = parseInt(document.getElementById('cal-year').value) || 2026;
+            state.today = parseInt(document.getElementById('cal-today').value) || 1;
+            state.startDay = parseInt(document.getElementById('cal-start-day').value);
+            renderCalendar();
+        }
+
+        function toggleMarkedDay(day) {
+            if (day === state.today) return;
+            const idx = state.markedDays.indexOf(day);
+            if (idx > -1) state.markedDays.splice(idx, 1);
+            else state.markedDays.push(day);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const monthNames = ["THÁNG 1", "THÁNG 2", "THÁNG 3", "THÁNG 4", "THÁNG 5", "THÁNG 6", "THÁNG 7", "THÁNG 8", "THÁNG 9", "THÁNG 10", "THÁNG 11", "THÁNG 12"];
+            document.getElementById('preview-month-name').textContent = monthNames[state.month];
+            document.getElementById('preview-year-num').textContent = state.year;
+
+            // Tiêu đề thứ
+            const weekdaysEl = document.getElementById('preview-weekdays');
+            const daysHeader = state.startDay === 1 
+                ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] 
+                : ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            weekdaysEl.innerHTML = daysHeader.map(d => `<div>${d}</div>`).join('');
+
+            // Tính toán ngày
+            const firstDayOfMonth = new Date(state.year, state.month, 1).getDay();
+            const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+            
+            let offset = state.startDay === 1 
+                ? (firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1) 
+                : firstDayOfMonth;
+
+            const gridEl = document.getElementById('preview-days-grid');
+            let html = '';
+
+            // Ô trống đầu tháng
+            for (let i = 0; i < offset; i++) {
+                html += `<div class="h-6"></div>`;
+            }
+
+            // Các ngày trong tháng
+            for (let d = 1; d <= daysInMonth; d++) {
+                const isToday = d === state.today;
+                const isMarked = state.markedDays.includes(d);
+                
+                if (isToday) {
+                    html += `
+                        <div onclick="toggleMarkedDay(${d})" class="h-6 flex items-center justify-center cursor-pointer">
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-zinc-950 shadow-sm" style="background-color: ${state.accentColor};">
+                                ${d}
+                            </span>
+                        </div>`;
+                } else {
+                    html += `
+                        <div onclick="toggleMarkedDay(${d})" title="Nhấn để đánh dấu sự kiện" class="h-6 flex flex-col items-center justify-center cursor-pointer hover:bg-white/10 rounded-full relative transition-colors">
+                            <span class="${isMarked ? 'font-bold text-white' : 'text-white/85'}">${d}</span>
+                            ${isMarked ? `<span class="w-1 h-1 rounded-full absolute bottom-0.5" style="background-color: ${state.accentColor};"></span>` : ''}
+                        </div>`;
+                }
+            }
+            gridEl.innerHTML = html;
+        }
+
+        // --- LOGIC DANH SÁCH VIỆC CẦN LÀM (TO-DO) ---
+        function addTodo() {
+            const timeInput = document.getElementById('new-todo-time');
+            const textInput = document.getElementById('new-todo-text');
+            const text = textInput.value.trim();
+            if (!text) return;
+
+            state.todos.push({
+                id: Date.now(),
+                time: timeInput.value.trim() || '•',
+                text: text,
+                done: false
+            });
+            timeInput.value = '';
+            textInput.value = '';
+            renderTodos();
+        }
+
+        function toggleTodoDone(id) {
+            const todo = state.todos.find(t => t.id === id);
+            if (todo) todo.done = !todo.done;
+            renderTodos();
+        }
+
+        function deleteTodo(id) {
+            state.todos = state.todos.filter(t => t.id !== id);
+            renderTodos();
+        }
+
+        function renderTodos() {
+            // 1. Render trên màn hình điện thoại
+            const previewList = document.getElementById('preview-todo-list');
+            const doneCount = state.todos.filter(t => t.done).length;
+            document.getElementById('preview-todo-count').textContent = `${doneCount}/${state.todos.length} xong`;
+
+            if (state.todos.length === 0) {
+                previewList.innerHTML = `<div class="text-[10px] opacity-50 italic py-1">Không có lịch trình nào hôm nay</div>`;
+            } else {
+                previewList.innerHTML = state.todos.map(t => `
+                    <div onclick="toggleTodoDone(${t.id})" class="flex items-center justify-between gap-2 text-[11px] cursor-pointer group py-0.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-3.5 h-3.5 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors" 
+                                 style="border-color: ${t.done ? state.accentColor : 'rgba(255,255,255,0.35)'}; background-color: ${t.done ? state.accentColor : 'transparent'};">
+                                ${t.done ? `<svg class="w-2.5 h-2.5 text-zinc-950" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>` : ''}
+                            </div>
+                            <span class="truncate ${t.done ? 'line-through opacity-45' : 'text-white/95'}">${escapeHtml(t.text)}</span>
+                        </div>
+                        <span class="text-[9px] font-mono opacity-55 shrink-0">${escapeHtml(t.time)}</span>
+                    </div>
+                `).join('');
+            }
+
+            // 2. Render trong bảng điều khiển bên trái
+            const editorList = document.getElementById('todo-editor-list');
+            editorList.innerHTML = state.todos.map(t => `
+                <div class="flex items-center justify-between gap-2 bg-zinc-900/90 border border-zinc-800 px-3 py-2 rounded-xl text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodoDone(${t.id})" class="rounded accent-orange-500 cursor-pointer">
+                        <span class="text-zinc-400 font-mono text-[11px]">${escapeHtml(t.time)}</span>
+                        <span class="truncate ${t.done ? 'line-through text-zinc-500' : 'text-zinc-200'}">${escapeHtml(t.text)}</span>
+                    </div>
+                    <button onclick="deleteTodo(${t.id})" class="text-zinc-500 hover:text-red-400 p-1 transition-colors" title="Xóa">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- LOGIC THEO DÕI THÓI QUEN (HABIT TRACKER) ---
+        function addHabit() {
+            const input = document.getElementById('new-habit-name');
+            const name = input.value.trim();
+            if (!name) return;
+
+            state.habits.push({
+                id: Date.now(),
+                name: name,
+                days: [false, false, false, false, false, false, false]
+            });
+            input.value = '';
+            renderHabits();
+        }
+
+        function toggleHabitDay(habitId, dayIdx) {
+            const habit = state.habits.find(h => h.id === habitId);
+            if (habit) {
+                habit.days[dayIdx] = !habit.days[dayIdx];
+                renderHabits();
+            }
+        }
+
+        function deleteHabit(id) {
+            state.habits = state.habits.filter(h => h.id !== id);
+            renderHabits();
+        }
+
+        function renderHabits() {
+            // 1. Render trên màn hình điện thoại
+            const previewList = document.getElementById('preview-habit-list');
+            if (state.habits.length === 0) {
+                previewList.innerHTML = `<div class="text-[10px] opacity-50 italic">Chưa có thói quen nào được thêm</div>`;
+            } else {
+                previewList.innerHTML = state.habits.map(h => `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-white/90 truncate flex-1">${escapeHtml(h.name)}</span>
+                        <div class="grid grid-cols-7 gap-1 w-[126px] shrink-0">
+                            ${h.days.map((active, idx) => `
+                                <div onclick="toggleHabitDay(${h.id}, ${idx})" 
+                                     class="w-3.5 h-3.5 rounded-[4px] cursor-pointer transition-all mx-auto"
+                                     style="background-color: ${active ? state.accentColor : 'rgba(255,255,255,0.12)'};">
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 2. Render trong bảng điều khiển bên trái
+            const editorList = document.getElementById('habit-editor-list');
+            const dayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+            editorList.innerHTML = state.habits.map(h => `
+                <div class="bg-zinc-900/90 border border-zinc-800 p-2.5 rounded-xl space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-zinc-200">${escapeHtml(h.name)}</span>
+                        <button onclick="deleteHabit(${h.id})" class="text-zinc-500 hover:text-red-400 p-1 transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1">
+                        ${h.days.map((active, idx) => `
+                            <button onclick="toggleHabitDay(${h.id}, ${idx})" 
+                                    class="py-1 rounded-md text-[10px] font-semibold transition-colors ${active ? 'bg-orange-500 text-white' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}">
+                                ${dayLabels[idx]}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- XUẤT ẢNH PNG CHẤT LƯỢNG CAO (TỶ LỆ 9:19.5) ---
+        async function exportWallpaper() {
+            const canvasEl = document.getElementById('wallpaper-canvas');
+            const btnTop = document.getElementById('btn-download-top');
+            const origText = btnTop.innerHTML;
+            
+            btnTop.innerHTML = `<span>Đang xuất ảnh...</span>`;
+            btnTop.disabled = true;
+
+            // Tạm thời bỏ bo góc khung điện thoại để ảnh nền tràn viền 100% khi cài lên máy
+            const hadRounded = canvasEl.classList.contains('rounded-[38px]');
+            if (hadRounded) canvasEl.classList.remove('rounded-[38px]');
+
+            try {
+                // Scale = 3.6 giúp xuất ra ảnh sắc nét ~1296 x 2808 px (chuẩn Retina)
+                const canvas = await html2canvas(canvasEl, {
+                    scale: 3.6,
+                    useCORS: true,
+                    backgroundColor: '#000000',
+                    logging: false
+                });
+
+                const link = document.createElement('a');
+                link.download = `Orange-Meow-T${state.month + 1}-${state.year}.png`;
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+                
+                showToast('Đã tải hình nền PNG sắc nét về máy!');
+            } catch (err) {
+                console.error(err);
+                showToast('Có lỗi khi tạo ảnh, vui lòng thử lại!');
+            } finally {
+                if (hadRounded) canvasEl.classList.add('rounded-[38px]');
+                btnTop.innerHTML = origText;
+                btnTop.disabled = false;
+            }
+        }
+
+        // Chống XSS đơn giản khi nhập text
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+            });
+        }
+    </script>
+</body>
+</html>
